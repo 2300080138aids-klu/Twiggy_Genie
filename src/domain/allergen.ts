@@ -99,10 +99,15 @@ export function extractAllergensFromText(text: string): AllergenNormalisation {
   const found: string[] = [];
 
   // Avoidance clauses: "no peanuts", "without dairy", "allergic to soy", "gluten free".
-  const cue = new RegExp(`${AVOIDANCE_CUES}\\s+([a-z][a-z\\s,/-]{0,90})`, 'gi');
+  // Stop at the next clause boundary so several mentions in one sentence are all seen.
+  const cue = new RegExp(
+    `${AVOIDANCE_CUES}\\s+([a-z][a-z\\s,/-]{0,90}?)(?=\\s+(?:and\\s+)?(?:i\\s+am|i'm|i\\s+have|but|under|below|within|in|that|please|also|with)\\b|[.;!?]|$)`,
+    'gi',
+  );
   for (const match of lower.matchAll(cue)) {
     const clause = (match[1] ?? '')
-      .split(/\s+(?:under|below|within|in|that|please|i am|i'm|and i|that arrives|with a)\b|[.;!?]/i)[0]
+      .split(/\s+(?:under|below|within|in|that|please|i am|i'm|and i|that arrives|with a|also)\b|[.;!?]/i)[0]
+      ?.split(/\s+and\s+(?:i\s+am|i'm|i\s+have|also)\b/i)[0]
       ?.trim() ?? '';
     // Split lists like "peanuts, dairy and soy".
     for (const part of clause.split(/,|\s+and\s+|\s+or\s+/i)) {
