@@ -151,11 +151,11 @@ export class MemoryStore implements Store {
       confirmation.cartHash !== params.cartHash ||
       confirmation.profileHash !== params.profileHash ||
       confirmation.total !== params.total ||
-      confirmation.expiresAt < Date.now()
+      confirmation.expiresAt < params.now
     ) {
       return false;
     }
-    confirmation.consumedAt = Date.now();
+    confirmation.consumedAt = params.now;
     this.orders.set(params.order.id, clone(params.order));
     this.carts.delete(params.userId);
     return true;

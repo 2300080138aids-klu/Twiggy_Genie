@@ -242,7 +242,7 @@ export class DrizzleStore implements Store {
   }
 
   async atomicPlaceOrder(params: AtomicPlaceOrderParams): Promise<boolean> {
-    const now = Date.now();
+    const now = params.now;
     return this.db.transaction(async (tx) => {
       const consumed = await tx
         .update(schema.confirmations)

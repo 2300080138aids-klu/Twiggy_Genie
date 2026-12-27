@@ -664,6 +664,7 @@ export class CommerceService {
       cartHash: confirmation.cartHash,
       profileHash: confirmation.profileHash,
       total: confirmation.total,
+      now: placedAt,
       order,
     });
     if (!ok) {

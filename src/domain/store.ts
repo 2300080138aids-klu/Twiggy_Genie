@@ -48,6 +48,7 @@ export interface AtomicPlaceOrderParams {
   cartHash: string;
   profileHash: string;
   total: number;
+  now: number;
   order: Order;
 }
 

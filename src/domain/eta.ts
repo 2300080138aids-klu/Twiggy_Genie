@@ -1,6 +1,6 @@
 /**
- * Delivery ETA assumptions (documented in README):
- * - Road distance = great-circle (haversine) distance * 1.3 road factor.
+ * OUR ASSUMPTIONS (not values from the brief or dataset; documented in README):
+ * - Road factor = 1.3 applied to great-circle (haversine) distance.
  * - Travel speed = 25 km/h.
  * - Restaurant ETA in search = shortest matching dish prep time + travel.
  * - Order ETA = longest prep time in the cart + travel.
