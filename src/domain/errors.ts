@@ -21,6 +21,8 @@ export const ERROR_CODES = [
   'AUTH_REQUIRED',
   'RATE_LIMITED',
   'UNKNOWN_ALLERGEN',
+  'INTERNAL_ERROR',
+  'INVALID_INPUT',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
