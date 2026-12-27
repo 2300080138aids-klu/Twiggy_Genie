@@ -1,11 +1,16 @@
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { AccountService } from '@/domain/accounts';
-import { getStore } from '@/db';
+import { getStore, assertProductionDatabaseUrl } from '@/db';
 import { bearerToken } from '@/lib/http';
 import { resolveGenieSession, sessionConstraints } from '@/lib/genie-session';
 import { createTwiggyMcpServer } from '@/mcp/tools';
 
 export const runtime = 'nodejs';
+
+// Fail fast in production if DATABASE_URL is missing.
+if (process.env.NODE_ENV === 'production') {
+  assertProductionDatabaseUrl();
+}
 
 function allowedOrigin(origin: string | null): boolean {
   if (!origin) return true; // Non-browser clients (Claude Desktop, Cursor, Inspector CLI).

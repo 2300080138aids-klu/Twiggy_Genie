@@ -14,6 +14,18 @@ export function dietAllows(diet: Diet, dish: Pick<Dish, 'vegType' | 'jainFriendl
   }
 }
 
+const DIET_STRICTNESS: Record<Diet, number> = {
+  nonveg: 0,
+  eggetarian: 1,
+  veg: 2,
+  jain: 3,
+};
+
+/** The stricter of two diets: jain > veg > eggetarian > nonveg. */
+export function stricterDiet(a: Diet, b: Diet): Diet {
+  return DIET_STRICTNESS[a] >= DIET_STRICTNESS[b] ? a : b;
+}
+
 export function dietLabel(diet: Diet): string {
   switch (diet) {
     case 'veg':

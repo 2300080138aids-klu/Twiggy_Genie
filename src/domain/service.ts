@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { DomainError } from './errors';
 import { findAllergenConflict, safetyChecksFor } from './allergen';
-import { dietAllows, dietLabel, vegMark } from './diet';
+import { dietAllows, dietLabel, stricterDiet, vegMark } from './diet';
 import { deliveryEtaMinutes } from './eta';
 import { isWithinOpenHours } from './hours';
 import { canCancel, deriveOrderStatus, orderTimeline } from './order-status';
@@ -42,9 +42,9 @@ interface EffectiveConstraints {
   diet: Profile['diet'];
   allergens: Allergen[];
   unverifiedAllergens: string[];
-  cuisine?: string;
-  query?: string;
-  veg?: boolean;
+  cuisines: string[];
+  queries: string[];
+  veg: boolean;
   minSpice?: number;
   maxSpice?: number;
   maxPrice?: number;
@@ -110,12 +110,13 @@ export class CommerceService {
     const min = (a?: number, b?: number) => (a !== undefined && b !== undefined ? Math.min(a, b) : a ?? b);
     const max = (a?: number, b?: number) => (a !== undefined && b !== undefined ? Math.max(a, b) : a ?? b);
     return {
-      diet: this.session.diet ?? profile.diet,
+      // Session headers and tool arguments can only ADD restrictions to the profile.
+      diet: stricterDiet(profile.diet, this.session.diet ?? profile.diet),
       allergens: [...new Set([...profile.allergens, ...(this.session.allergens ?? [])])],
       unverifiedAllergens: [...new Set([...profile.unverifiedAllergens, ...(this.session.unverifiedAllergens ?? [])])],
-      cuisine: input.cuisine ?? this.session.cuisine,
-      query: input.query ?? this.session.query,
-      veg: input.veg ?? this.session.veg,
+      cuisines: [input.cuisine, this.session.cuisine].filter((v): v is string => Boolean(v)),
+      queries: [input.query, this.session.query].filter((v): v is string => Boolean(v)),
+      veg: input.veg === true || this.session.veg === true,
       minSpice: max(input.min_spice, this.session.minSpice),
       maxSpice: min(input.max_spice, this.session.maxSpice),
       maxPrice: min(input.max_price, this.session.maxPrice),
@@ -184,9 +185,11 @@ export class CommerceService {
     if (c.minRating !== undefined && restaurant.rating < c.minRating) return false;
     if (c.minSpice !== undefined && dish.spiceLevel < c.minSpice) return false;
     if (c.maxSpice !== undefined && dish.spiceLevel > c.maxSpice) return false;
-    if (c.cuisine && !restaurant.cuisine.toLowerCase().includes(c.cuisine.toLowerCase())) return false;
-    if (c.query) {
-      const q = c.query.toLowerCase();
+    for (const cuisine of c.cuisines) {
+      if (!restaurant.cuisine.toLowerCase().includes(cuisine.toLowerCase())) return false;
+    }
+    for (const query of c.queries) {
+      const q = query.toLowerCase();
       const haystack = `${dish.name} ${restaurant.name} ${restaurant.cuisine}`.toLowerCase();
       if (!haystack.includes(q)) return false;
     }
@@ -274,7 +277,9 @@ export class CommerceService {
     const restaurants = [];
 
     for (const restaurant of all) {
-      if (c.cuisine && !restaurant.cuisine.toLowerCase().includes(c.cuisine.toLowerCase())) continue;
+      for (const cuisine of c.cuisines) {
+        if (!restaurant.cuisine.toLowerCase().includes(cuisine.toLowerCase())) continue;
+      }
       if (c.minRating !== undefined && restaurant.rating < c.minRating) continue;
       const dishes = await this.store.listDishesByRestaurant(restaurant.id);
       const matching: Array<{ dish: Dish; eta: number }> = [];
